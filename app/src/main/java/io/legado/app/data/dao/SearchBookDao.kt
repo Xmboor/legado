@@ -65,6 +65,9 @@ interface SearchBookDao {
     @Query("delete from searchBooks where name = :name and author = :author")
     fun clear(name: String, author: String)
 
+    @Query("update searchBooks set origin = :newOrigin where origin = :oldOrigin")
+    fun updateOrigin(newOrigin: String, oldOrigin: String)
+
     @Query("delete from searchBooks where time < :time")
     fun clearExpired(time: Long)
 

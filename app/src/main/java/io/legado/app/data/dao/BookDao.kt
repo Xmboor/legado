@@ -195,6 +195,9 @@ interface BookDao {
         insert(newBook)
     }
 
+    @Query("update books set origin = :newOrigin where origin = :oldOrigin")
+    fun updateOrigin(newOrigin: String, oldOrigin: String)
+
     @Query("update books set durChapterPos = :pos where bookUrl = :bookUrl")
     fun upProgress(bookUrl: String, pos: Int)
 

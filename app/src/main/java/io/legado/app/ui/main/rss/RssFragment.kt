@@ -27,6 +27,7 @@ import io.legado.app.constant.AppLog
 import io.legado.app.data.AppDatabase
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.RssSource
+import io.legado.app.databinding.DialogEditTextBinding
 import io.legado.app.databinding.FragmentRssBinding
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.source.sortUrls
@@ -39,6 +40,7 @@ import io.legado.app.ui.login.SourceLoginActivity
 import io.legado.app.ui.main.MainFragmentInterface
 import io.legado.app.ui.rss.article.ReadRecordDialog
 import io.legado.app.ui.rss.article.RssArticlesFragment
+import io.legado.app.ui.rss.article.RssGlobalSearchActivity
 import io.legado.app.ui.rss.article.RssSortActivity
 import io.legado.app.ui.rss.article.RssSortViewModel
 import io.legado.app.ui.rss.favorites.RssFavoritesActivity
@@ -208,18 +210,54 @@ class RssFragment() : VMBaseFragment<RssViewModel>(R.layout.fragment_rss), MainF
         searchView.applyTint(primaryTextColor)
         searchView.isSubmitButtonEnabled = true
         searchView.queryHint = getString(R.string.rss)
-        searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
-            override fun onQueryTextSubmit(query: String?): Boolean = false
+        searchView.setOnQueryTextListener(searchListener)
+    }
 
-            override fun onQueryTextChange(newText: String?): Boolean {
-                if (usingModernRss) {
-                    observeRssSources(newText)
-                } else {
-                    observeClassicRssSources(newText)
-                }
-                return false
+    /** 订阅页搜索：输入时先过滤订阅源列表，提交关键词后再搜索订阅内容。 */
+    private val searchListener = object : SearchView.OnQueryTextListener {
+        override fun onQueryTextSubmit(query: String?): Boolean {
+            submitRssSearch(query)
+            return true
+        }
+
+        override fun onQueryTextChange(newText: String?): Boolean {
+            if (usingModernRss) {
+                observeRssSources(newText)
+            } else {
+                observeClassicRssSources(newText)
             }
-        })
+            return false
+        }
+    }
+
+    /**
+     * 执行订阅搜索：输入时已按关键词过滤订阅源列表（见 onQueryTextChange）；
+     * 提交关键词后进入「全局搜索」——在所有订阅源中检索文章并汇总为列表。
+     * 经典模式顶栏搜索框与现代模式源标签右侧搜索按钮共用。
+     */
+    private fun submitRssSearch(query: String?) {
+        val key = query?.trim().orEmpty()
+        if (key.isBlank()) {
+            if (usingModernRss) observeRssSources(null) else observeClassicRssSources(null)
+            return
+        }
+        searchView.clearFocus()
+        RssGlobalSearchActivity.start(requireContext(), key)
+    }
+
+    /** 现代模式：点击源标签右侧的小按钮，弹出输入框搜索订阅源与内容 */
+    private fun showRssSearchDialog() {
+        val alertBinding = DialogEditTextBinding.inflate(layoutInflater).apply {
+            editView.hint = getString(R.string.rss_search_hint)
+            editView.setText(currentSearchKey?.takeUnless { it.startsWith("group:") }.orEmpty())
+        }
+        alert(R.string.rss_search_hint) {
+            customView { alertBinding.root }
+            okButton {
+                submitRssSearch(alertBinding.editView.text?.toString())
+            }
+            noButton()
+        }
     }
 
     private fun initClassicRecycler() {
@@ -257,7 +295,7 @@ class RssFragment() : VMBaseFragment<RssViewModel>(R.layout.fragment_rss), MainF
             true
         }
         binding.btnRssSourceSearch.setOnClickListener {
-            openRssSearch()
+            showRssSearchDialog()
         }
         binding.btnRssMore.setOnClickListener {
             showRssMoreMenu()
@@ -546,7 +584,7 @@ class RssFragment() : VMBaseFragment<RssViewModel>(R.layout.fragment_rss), MainF
         selectedRssSource = source
         AppConfig.modernRssSourceUrl = source.sourceUrl
         binding.rvRssSources.setSelectedIndex(rssSources.indexOfFirst { it.sourceUrl == source.sourceUrl })
-        binding.btnRssSourceSearch.isVisible = !source.searchUrl.isNullOrBlank()
+        binding.btnRssSourceSearch.isVisible = true
         if (changed) {
             selectedTagIndex = 0
         }

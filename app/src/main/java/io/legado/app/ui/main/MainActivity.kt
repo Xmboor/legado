@@ -1782,7 +1782,8 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
     private fun upBottomMenu() {
         val showDiscovery = AppConfig.showDiscovery
         val showRss = AppConfig.showRSS && binding.bottomNavigationView.menu.findItem(R.id.menu_rss) != null
-        val showReadRecord = AppConfig.showReadRecord
+        // 阅读记录入口已移至设置页顶部，dock 底栏不再展示
+        val showReadRecord = false
         val mergedDiscovery = AppConfig.mergeDiscoveryRss && showDiscovery && showRss
         binding.bottomNavigationView.menu.let { menu ->
             menu.findItem(R.id.menu_discovery).isVisible = showDiscovery || (mergedDiscovery && showRss)

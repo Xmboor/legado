@@ -302,6 +302,10 @@
         <activity
             android:name=".ui.rss.article.RssSortActivity"
             android:launchMode="singleTop" />
+        <!-- RSS全局搜索 -->
+        <activity
+            android:name=".ui.rss.article.RssGlobalSearchActivity"
+            android:launchMode="singleTop" />
         <!-- RSS阅读 -->
         <activity
             android:name=".ui.rss.read.ReadRssActivity"

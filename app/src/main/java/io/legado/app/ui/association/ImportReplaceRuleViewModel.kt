@@ -11,6 +11,7 @@ import io.legado.app.data.appDb
 import io.legado.app.data.entities.ReplaceRule
 import io.legado.app.exception.NoStackTraceException
 import io.legado.app.help.ReplaceAnalyzer
+import io.legado.app.help.book.ContentProcessor
 import io.legado.app.help.http.decompressed
 import io.legado.app.help.http.newCallResponseBody
 import io.legado.app.help.http.okHttpClient
@@ -78,6 +79,8 @@ class ImportReplaceRuleViewModel(app: Application) : BaseViewModel(app) {
                 }
             }
             appDb.replaceRuleDao.insert(*selectRules.toTypedArray())
+            // 导入后立即刷新阅读页规则缓存，保证新规则即时生效
+            ContentProcessor.upReplaceRules()
         }.onFinally {
             finally.invoke()
         }

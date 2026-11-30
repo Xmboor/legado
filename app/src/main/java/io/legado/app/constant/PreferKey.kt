@@ -299,5 +299,7 @@ object PreferKey {
     const val editNonPrintable = "editNonPrintable"
     const val editAutoWrap = "editAutoWrap"
     const val editAutoComplete = "editAutoComplete"
+    const val autoUpdateSourceUrlOnRedirect = "autoUpdateSourceUrlOnRedirect"
+    const val autoGroupBookByKind = "autoGroupBookByKind"
     const val showBoardLine = "showBoardLine"
 }

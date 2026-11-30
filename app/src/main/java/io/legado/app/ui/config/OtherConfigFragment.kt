@@ -43,6 +43,7 @@ import io.legado.app.utils.postEvent
 import io.legado.app.utils.putPrefBoolean
 import io.legado.app.utils.putPrefString
 import io.legado.app.utils.removePref
+import io.legado.app.utils.toastOnUi
 import io.legado.app.utils.restart
 import io.legado.app.utils.setEdgeEffectColor
 import io.legado.app.utils.showDialogFragment
@@ -76,6 +77,7 @@ class OtherConfigFragment : PreferenceFragment(),
         upPreferenceSummary(PreferKey.userAgent, AppConfig.userAgent)
         upPreferenceSummary(PreferKey.preDownloadNum, AppConfig.preDownloadNum.toString())
         upPreferenceSummary(PreferKey.threadCount, AppConfig.threadCount.toString())
+        upPreferenceSummary("threadCountAuto", getString(R.string.thread_count_auto_summary, AppConfig.defaultThreadCount))
         upPreferenceSummary(PreferKey.webPort, AppConfig.webPort.toString())
         AppConfig.defaultBookTreeUri?.let {
             upPreferenceSummary(PreferKey.defaultBookTreeUri, it)
@@ -148,6 +150,15 @@ class OtherConfigFragment : PreferenceFragment(),
                 .show {
                     AppConfig.threadCount = it
                 }
+
+            "threadCountAuto" -> {
+                val adapted = AppConfig.defaultThreadCount
+                AppConfig.threadCount = adapted
+                upPreferenceSummary(PreferKey.threadCount, adapted.toString())
+                upPreferenceSummary("threadCountAuto", getString(R.string.thread_count_auto_summary, adapted))
+                postEvent(PreferKey.threadCount, "")
+                toastOnUi(getString(R.string.thread_count_auto_done, adapted))
+            }
 
             PreferKey.webPort -> NumberPickerDialog(requireContext())
                 .setTitle(getString(R.string.web_port_title))

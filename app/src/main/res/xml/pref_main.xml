@@ -4,6 +4,12 @@
     android:divider="@color/transparent"
     app:allowDividerBelow="false">
 
+    <io.legado.app.lib.prefs.Preference
+        android:key="readRecord"
+        android:summary="@string/read_record_summary"
+        android:title="@string/read_record"
+        app:iconSpaceReserved="false" />
+
     <io.legado.app.lib.prefs.PreferenceCategory
         android:title="@string/config_category_content"
         app:allowDividerAbove="false"
@@ -121,12 +127,6 @@
             android:key="bookmark"
             android:summary="@string/all_bookmark"
             android:title="@string/bookmark"
-            app:iconSpaceReserved="false" />
-
-        <io.legado.app.lib.prefs.Preference
-            android:key="readRecord"
-            android:summary="@string/read_record_summary"
-            android:title="@string/read_record"
             app:iconSpaceReserved="false" />
 
         <io.legado.app.lib.prefs.Preference

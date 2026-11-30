@@ -9,6 +9,7 @@ import androidx.core.view.indices
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.LiveData
+import androidx.lifecycle.lifecycleScope
 import io.legado.app.R
 import io.legado.app.base.VMBaseFragment
 import io.legado.app.constant.EventBus
@@ -19,6 +20,7 @@ import io.legado.app.data.entities.BookGroup
 import io.legado.app.databinding.DialogBookshelfConfigBinding
 import io.legado.app.databinding.DialogEditTextBinding
 import io.legado.app.help.DirectLinkUpload
+import io.legado.app.help.book.BookAutoGroupHelper
 import io.legado.app.help.config.AppConfig
 import io.legado.app.lib.dialogs.alert
 import io.legado.app.utils.applyUiMenuStyle
@@ -43,6 +45,7 @@ import io.legado.app.utils.sendToClip
 import io.legado.app.utils.showDialogFragment
 import io.legado.app.utils.startActivity
 import io.legado.app.utils.toastOnUi
+import kotlinx.coroutines.launch
 
 abstract class BaseBookshelfFragment(layoutId: Int) : VMBaseFragment<BookshelfViewModel>(layoutId),
     MainFragmentInterface {
@@ -130,6 +133,28 @@ abstract class BaseBookshelfFragment(layoutId: Int) : VMBaseFragment<BookshelfVi
             R.id.menu_update_toc -> activityViewModel.upToc(books, onlyUpdateRead)
             R.id.menu_bookshelf_layout -> configBookshelf()
             R.id.menu_group_manage -> showDialogFragment<GroupManageDialog>()
+            R.id.menu_auto_group -> lifecycleScope.launch {
+                val kindGroups = BookAutoGroupHelper.previewKindGroups()
+                val message = if (kindGroups.isEmpty()) {
+                    getString(R.string.auto_group_by_type_message_empty)
+                } else {
+                    getString(
+                        R.string.auto_group_by_type_message,
+                        kindGroups.take(12).joinToString("、"),
+                        if (kindGroups.size > 12) " 等 ${kindGroups.size} 个" else ""
+                    )
+                }
+                alert(R.string.auto_group_by_type) {
+                    setMessage(message)
+                    okButton {
+                        lifecycleScope.launch {
+                            val (removed, grouped) = BookAutoGroupHelper.autoGroupByType()
+                            toastOnUi(getString(R.string.auto_group_type_done, removed, grouped))
+                        }
+                    }
+                    noButton()
+                }
+            }
             R.id.menu_add_local -> startActivity<ImportBookActivity>()
             R.id.menu_add_url -> showAddBookByUrlAlert()
             R.id.menu_bookshelf_manage -> startActivity<BookshelfManageActivity> {

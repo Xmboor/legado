@@ -1037,10 +1037,29 @@ object AppConfig : SharedPreferences.OnSharedPreferenceChangeListener {
             appCtx.putPrefBoolean(PreferKey.enableReview, value)
         }
 
+    /**
+     * 更新和搜索线程数默认值，按 CPU 核心数自适应：
+     * 取核心数并限制在 4..16，兼顾低端机性能与高端机并发。
+     * 用户手动设置过则优先使用用户值。
+     */
+    val defaultThreadCount: Int
+        get() = runCatching {
+            Runtime.getRuntime().availableProcessors()
+        }.getOrDefault(4).coerceIn(4, 16)
+
     var threadCount: Int
-        get() = appCtx.getPrefInt(PreferKey.threadCount, 16)
+        get() = appCtx.getPrefInt(PreferKey.threadCount, defaultThreadCount)
         set(value) {
             appCtx.putPrefInt(PreferKey.threadCount, value)
+        }
+
+    /**
+     * 源检测发现重定向到新网址时，是否自动迁移书源/订阅源地址。
+     */
+    var autoUpdateSourceUrlOnRedirect: Boolean
+        get() = appCtx.getPrefBoolean(PreferKey.autoUpdateSourceUrlOnRedirect, true)
+        set(value) {
+            appCtx.putPrefBoolean(PreferKey.autoUpdateSourceUrlOnRedirect, value)
         }
 
     var remoteServerId: Long

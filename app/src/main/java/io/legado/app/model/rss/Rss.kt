@@ -144,12 +144,15 @@ object Rss {
     /**
      * 检测重定向
      */
-    private fun checkRedirect(rssSource: RssSource, response: StrResponse) {
+    private suspend fun checkRedirect(rssSource: RssSource, response: StrResponse) {
         response.raw.priorResponse?.let {
             if (it.isRedirect) {
                 Debug.log(rssSource.sourceUrl, "≡检测到重定向(${it.code})")
                 Debug.log(rssSource.sourceUrl, "┌重定向后地址")
                 Debug.log(rssSource.sourceUrl, "└${response.url}")
+                io.legado.app.help.source.SourceUrlRedirect.onRssSourceRedirect(
+                    rssSource, response.url.toString()
+                )
             }
         }
     }

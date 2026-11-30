@@ -584,12 +584,15 @@ object WebBook {
     /**
      * 检测重定向
      */
-    private fun checkRedirect(bookSource: BookSource, response: StrResponse) {
+    private suspend fun checkRedirect(bookSource: BookSource, response: StrResponse) {
         response.raw.priorResponse?.let {
             if (it.isRedirect) {
                 Debug.log(bookSource.bookSourceUrl, "≡检测到重定向(${it.code})")
                 Debug.log(bookSource.bookSourceUrl, "┌重定向后地址")
                 Debug.log(bookSource.bookSourceUrl, "└${response.url}")
+                io.legado.app.help.source.SourceUrlRedirect.onBookSourceRedirect(
+                    bookSource, response.url.toString()
+                )
             }
         }
     }
