@@ -251,6 +251,7 @@ object PreferKey {
     const val showBookshelfFastScroller = "showBookshelfFastScroller"
     const val importKeepEnable = "importKeepEnable"
     const val importShowComment = "importShowComment"
+    const val importAutoGroup = "importAutoGroup"
     const val clickImgWay = "clickImgWay"
     const val bottomWebViewDialogHeight = "bottomWebViewDialogHeight"
     const val keyPageOnLongPress = "keyPageOnLongPress"

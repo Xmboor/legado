@@ -666,6 +666,9 @@ class ExploreAdapter(context: Context, val callBack: CallBack) :
             add(PopupMenuAction(context.getString(R.string.to_top)) {
                 callBack.toTop(source)
             })
+            add(PopupMenuAction(context.getString(R.string.to_bottom)) {
+                callBack.toBottom(source)
+            })
             if (source.hasLoginUrl) {
                 add(PopupMenuAction(context.getString(R.string.login)) {
                     context.startActivity<SourceLoginActivity> {
@@ -676,6 +679,9 @@ class ExploreAdapter(context: Context, val callBack: CallBack) :
             }
             add(PopupMenuAction(context.getString(R.string.search)) {
                 callBack.searchBook(source)
+            })
+            add(PopupMenuAction(context.getString(R.string.debug)) {
+                callBack.debug(source)
             })
             add(PopupMenuAction(context.getString(R.string.refresh)) {
                 refreshExplore(source, position, binding)
@@ -694,6 +700,8 @@ class ExploreAdapter(context: Context, val callBack: CallBack) :
         fun openExplore(sourceUrl: String, title: String, exploreUrl: String?)
         fun editSource(sourceUrl: String)
         fun toTop(source: BookSourcePart)
+        fun toBottom(source: BookSourcePart)
+        fun debug(source: BookSourcePart)
         fun deleteSource(source: BookSourcePart)
         fun searchBook(bookSource: BookSourcePart)
     }

@@ -152,6 +152,8 @@ class ImportBookSourceDialog() : BaseDialogFragment(R.layout.dialog_recycler_vie
                 ?.isChecked = AppConfig.importKeepGroup
             findItem(R.id.menu_keep_enable)
                 ?.isChecked = AppConfig.importKeepEnable
+            findItem(R.id.menu_auto_group)
+                ?.isChecked = AppConfig.importAutoGroup
             findItem(R.id.menu_show_comment)
                 ?.isChecked = AppConfig.importShowComment
         }
@@ -196,6 +198,11 @@ class ImportBookSourceDialog() : BaseDialogFragment(R.layout.dialog_recycler_vie
             R.id.menu_keep_enable -> {
                 item.isChecked = !item.isChecked
                 AppConfig.importKeepEnable = item.isChecked
+            }
+
+            R.id.menu_auto_group -> {
+                item.isChecked = !item.isChecked
+                AppConfig.importAutoGroup = item.isChecked
             }
 
             R.id.menu_show_comment -> {

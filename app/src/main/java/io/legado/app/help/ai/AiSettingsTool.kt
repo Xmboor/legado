@@ -34,7 +34,6 @@ object AiSettingsTool {
         SettingDef(PreferKey.modernDiscoveryPage, "boolean"),
         SettingDef(PreferKey.modernRssPage, "boolean"),
         SettingDef(PreferKey.mergeDiscoveryRss, "boolean"),
-        SettingDef(PreferKey.defaultHomePage, "string", values = setOf("bookshelf", "explore", "rss", "my")),
         SettingDef(PreferKey.aiAssistantEnabled, "boolean"),
         SettingDef(PreferKey.aiShowToolSummary, "boolean"),
         SettingDef(PreferKey.aiEnterToSend, "boolean"),
@@ -274,7 +273,6 @@ object AiSettingsTool {
 
             else -> listOf(
                 PreferKey.themeMode,
-                PreferKey.defaultHomePage,
                 PreferKey.showDiscovery,
                 PreferKey.showRss,
                 PreferKey.showReadRecord

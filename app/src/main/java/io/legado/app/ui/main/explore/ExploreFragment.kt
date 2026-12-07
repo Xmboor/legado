@@ -29,6 +29,8 @@ import io.legado.app.data.appDb
 import io.legado.app.data.entities.BookSource
 import io.legado.app.data.entities.BookSourcePart
 import io.legado.app.data.entities.SearchBook
+import io.legado.app.help.source.SourceSortHelper
+import io.legado.app.help.source.SourceSortMode
 import io.legado.app.data.entities.rule.ExploreKind
 import io.legado.app.data.entities.rule.RowUi
 import io.legado.app.databinding.FragmentExploreBinding
@@ -45,6 +47,7 @@ import io.legado.app.ui.book.explore.ExploreShowAdapter
 import io.legado.app.ui.book.explore.ExploreShowActivity
 import io.legado.app.ui.book.SearchBookOpenHelper
 import io.legado.app.ui.book.search.SearchActivity
+import io.legado.app.ui.book.source.debug.BookSourceDebugActivity
 import io.legado.app.ui.book.source.edit.BookSourceEditActivity
 import io.legado.app.ui.login.SourceLoginActivity
 import io.legado.app.ui.login.SourceLoginJsExtensions
@@ -166,7 +169,22 @@ class ExploreFragment() : VMBaseFragment<ExploreViewModel>(R.layout.fragment_exp
         const val MENU_DISCOVER_LOGIN = 1
         const val MENU_DISCOVER_SWITCH_LAYOUT = 2
         const val MENU_DISCOVER_RELOAD_SOURCE = 3
+        const val MENU_DISCOVER_FIRST_SOURCE = 4
+        const val MENU_DISCOVER_LAST_SOURCE = 5
         const val DISCOVER_LAYOUT_COUNT = 3
+        // 长按源菜单
+        const val MENU_SRC_TOP = 101
+        const val MENU_SRC_BOTTOM = 102
+        const val MENU_SRC_EDIT = 103
+        const val MENU_SRC_DEBUG = 104
+        const val MENU_SRC_DELETE = 105
+        // 更多菜单里的排序项
+        const val MENU_SORT_IMPORT_TIME = 201
+        const val MENU_SORT_ORDER = 202
+        const val MENU_SORT_REVERSE = 203
+        const val MENU_SORT_PINYIN = 204
+        const val MENU_SORT_ALPHA = 205
+        const val MENU_SORT_DOMAIN = 206
     }
 
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
@@ -475,7 +493,7 @@ class ExploreFragment() : VMBaseFragment<ExploreViewModel>(R.layout.fragment_exp
             discoverSources.getOrNull(index)?.let { selectDiscoverSource(it) }
         }
         binding.rvDiscoverSources.setOnTagLongClickListener { index ->
-            discoverSources.getOrNull(index)?.let { deleteSource(it) }
+            discoverSources.getOrNull(index)?.let { showDiscoverSourceMenu(it) }
             true
         }
         binding.btnDiscoverSourceSearch.setOnClickListener {
@@ -519,6 +537,21 @@ class ExploreFragment() : VMBaseFragment<ExploreViewModel>(R.layout.fragment_exp
             menu.add(Menu.NONE, MENU_DISCOVER_RELOAD_SOURCE, Menu.NONE, R.string.reload_book_source).apply {
                 setIcon(R.drawable.ic_refresh_black_24dp)
             }
+            if (discoverSources.isNotEmpty()) {
+                menu.add(Menu.NONE, MENU_DISCOVER_FIRST_SOURCE, Menu.NONE, R.string.goto_first_source)
+                menu.add(Menu.NONE, MENU_DISCOVER_LAST_SOURCE, Menu.NONE, R.string.goto_last_source)
+            }
+            if (discoverSources.isNotEmpty()) {
+                menu.addSubMenu(Menu.NONE, Menu.NONE, Menu.NONE, R.string.sort).apply {
+                    item.setIcon(R.drawable.ic_sort)
+                    add(Menu.NONE, MENU_SORT_IMPORT_TIME, Menu.NONE, R.string.sort_by_import_time)
+                    add(Menu.NONE, MENU_SORT_ORDER, Menu.NONE, R.string.sort_by_order)
+                    add(Menu.NONE, MENU_SORT_REVERSE, Menu.NONE, R.string.sort_by_reverse)
+                    add(Menu.NONE, MENU_SORT_PINYIN, Menu.NONE, R.string.sort_by_pinyin)
+                    add(Menu.NONE, MENU_SORT_ALPHA, Menu.NONE, R.string.sort_by_alpha)
+                    add(Menu.NONE, MENU_SORT_DOMAIN, Menu.NONE, R.string.sort_by_domain)
+                }
+            }
             setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     MENU_DISCOVER_LOGIN -> {
@@ -533,11 +566,68 @@ class ExploreFragment() : VMBaseFragment<ExploreViewModel>(R.layout.fragment_exp
                         reloadDiscoverSource()
                         true
                     }
+                    MENU_DISCOVER_FIRST_SOURCE -> {
+                        discoverSources.firstOrNull()?.let { selectDiscoverSource(it) }
+                        true
+                    }
+                    MENU_DISCOVER_LAST_SOURCE -> {
+                        discoverSources.lastOrNull()?.let { selectDiscoverSource(it) }
+                        true
+                    }
+                    MENU_SORT_IMPORT_TIME -> { applyDiscoverSourceSort(SourceSortMode.ImportTime); true }
+                    MENU_SORT_ORDER -> { applyDiscoverSourceSort(SourceSortMode.Order); true }
+                    MENU_SORT_REVERSE -> { applyDiscoverSourceSort(SourceSortMode.Reverse); true }
+                    MENU_SORT_PINYIN -> { applyDiscoverSourceSort(SourceSortMode.Pinyin); true }
+                    MENU_SORT_ALPHA -> { applyDiscoverSourceSort(SourceSortMode.Alpha); true }
+                    MENU_SORT_DOMAIN -> { applyDiscoverSourceSort(SourceSortMode.Domain); true }
                     else -> false
                 }
             }
             show()
         }
+    }
+
+    /** 长按发现页某个源：弹出操作菜单（置顶/置底/编辑/调试/删除）。 */
+    private fun showDiscoverSourceMenu(source: BookSourcePart) {
+        PopupMenu(requireContext(), binding.rvDiscoverSources).apply {
+            menu.add(Menu.NONE, MENU_SRC_TOP, Menu.NONE, R.string.to_top)
+            menu.add(Menu.NONE, MENU_SRC_BOTTOM, Menu.NONE, R.string.to_bottom)
+            menu.add(Menu.NONE, MENU_SRC_EDIT, Menu.NONE, R.string.edit)
+            menu.add(Menu.NONE, MENU_SRC_DEBUG, Menu.NONE, R.string.debug)
+            menu.add(Menu.NONE, MENU_SRC_DELETE, Menu.NONE, R.string.delete)
+            setOnMenuItemClickListener { item ->
+                when (item.itemId) {
+                    MENU_SRC_TOP -> toTop(source)
+                    MENU_SRC_BOTTOM -> toBottom(source)
+                    MENU_SRC_EDIT -> editSource(source.bookSourceUrl)
+                    MENU_SRC_DEBUG -> debug(source)
+                    MENU_SRC_DELETE -> deleteSource(source)
+                }
+                true
+            }
+            show()
+        }
+    }
+
+    /** 按选定方式对发现页书源排序，并持久化写回 customOrder。 */
+    private fun applyDiscoverSourceSort(mode: SourceSortMode) {
+        if (discoverSources.isEmpty()) return
+        val sorted = SourceSortHelper.sorted(
+            discoverSources.toList(),
+            mode,
+            orderOf = { it.customOrder },
+            nameOf = { it.bookSourceName },
+            urlOf = { it.bookSourceUrl },
+            lastUpdateOf = { it.lastUpdateTime }
+        )
+        sorted.forEachIndexed { index, part -> part.customOrder = index }
+        viewLifecycleOwner.lifecycleScope.launch(IO) {
+            appDb.bookSourceDao.upOrder(sorted)
+        }
+        discoverSources.clear()
+        discoverSources.addAll(sorted)
+        renderDiscoverSourceBar()
+        context?.toastOnUi(R.string.sort)
     }
 
     private fun switchDiscoverBookLayout() {
@@ -1596,6 +1686,16 @@ class ExploreFragment() : VMBaseFragment<ExploreViewModel>(R.layout.fragment_exp
 
     override fun toTop(source: BookSourcePart) {
         viewModel.topSource(source)
+    }
+
+    override fun toBottom(source: BookSourcePart) {
+        viewModel.bottomSource(source)
+    }
+
+    override fun debug(source: BookSourcePart) {
+        startActivity<BookSourceDebugActivity> {
+            putExtra("key", source.bookSourceUrl)
+        }
     }
 
     override fun deleteSource(source: BookSourcePart) {

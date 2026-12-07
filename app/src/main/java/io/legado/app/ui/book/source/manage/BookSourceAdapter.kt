@@ -19,6 +19,7 @@ import io.legado.app.data.entities.BookSourcePart
 import io.legado.app.databinding.ItemBookSourceBinding
 import io.legado.app.lib.theme.UiCorner
 import io.legado.app.lib.theme.primaryColor
+import io.legado.app.lib.theme.primaryTextColor
 import io.legado.app.lib.theme.secondaryTextColor
 import io.legado.app.model.Debug
 import io.legado.app.ui.login.SourceLoginActivity
@@ -137,16 +138,21 @@ class BookSourceAdapter(
         val density = context.resources.displayMetrics.density
         val isSelected = selected.contains(item)
         val strokeColor = if (item.enabled) context.primaryColor else context.secondaryTextColor
-        val alphaScale = UiCorner.layoutAlpha()
+        // 底色用文字色(primaryTextColor)的极淡抬升，而不是 primaryColor 染色：
+        // 这样正文与其背景在深色/浅色主题下都保持高对比，不会"看不清"。
+        // primaryColor 只用于描边，作为"启用"的状态提示。
+        val ink = context.primaryTextColor
         val fillColor = when {
-            isSelected -> ColorUtils.setAlphaComponent(context.primaryColor, (60 * alphaScale).toInt())
-            item.enabled -> ColorUtils.setAlphaComponent(context.primaryColor, (20 * alphaScale).toInt())
+            isSelected -> ColorUtils.setAlphaComponent(ink, 44)
+            item.enabled -> ColorUtils.setAlphaComponent(ink, 14)
             else -> Color.TRANSPARENT
         }
+        val strokeWidth = if (isSelected) (2 * density).toInt().coerceAtLeast(2)
+        else density.toInt().coerceAtLeast(1)
         binding.root.background = GradientDrawable().apply {
             cornerRadius = UiCorner.scaledDp(12f)
             setColor(fillColor)
-            setStroke(density.toInt().coerceAtLeast(1), strokeColor)
+            setStroke(strokeWidth, strokeColor)
         }
     }
 
@@ -165,6 +171,11 @@ class BookSourceAdapter(
 
     override fun registerListener(holder: ItemViewHolder, binding: ItemBookSourceBinding) {
         binding.apply {
+            // 长按弹出菜单（顶置/置底、删除、选择等），与「更多」按钮一致
+            root.setOnLongClickListener {
+                showMenu(ivMenuMore, holder.layoutPosition)
+                true
+            }
             swtEnabled.setOnUserCheckedChangeListener { checked ->
                 getItem(holder.layoutPosition)?.let {
                     it.enabled = checked

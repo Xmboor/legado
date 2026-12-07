@@ -8,6 +8,7 @@ import io.legado.app.data.appDb
 import io.legado.app.data.entities.BookSource
 import io.legado.app.data.entities.BookSourcePart
 import io.legado.app.data.entities.toBookSource
+import io.legado.app.help.source.SourceGroupHelper
 import io.legado.app.help.source.SourceHelp
 import io.legado.app.utils.FileUtils
 import io.legado.app.utils.GSON
@@ -28,6 +29,28 @@ import java.util.Locale
  * 修改数据要copy,直接修改会导致界面不刷新
  */
 class BookSourceViewModel(application: Application) : BaseViewModel(application) {
+
+    /** 对现有全部书源按媒介类型智能重新分组（18+ 单独成组），返回被改动的数量。 */
+    fun autoGroupAll(onDone: (Int) -> Unit = {}) {
+        execute {
+            val sources = appDb.bookSourceDao.all
+            val changed = sources.filter { source ->
+                val g = SourceGroupHelper.autoGroup(source)
+                if (source.bookSourceGroup != g) {
+                    source.bookSourceGroup = g
+                    true
+                } else {
+                    false
+                }
+            }
+            if (changed.isNotEmpty()) {
+                appDb.bookSourceDao.update(*changed.toTypedArray())
+            }
+            changed.size
+        }.onSuccess {
+            onDone(it)
+        }
+    }
 
     fun topSource(vararg sources: BookSourcePart) {
         execute {

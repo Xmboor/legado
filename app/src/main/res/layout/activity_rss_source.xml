@@ -13,14 +13,14 @@
         <com.qmdeve.liquidglass.widget.LiquidGlassView
             android:id="@+id/title_bar_glass_view"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:clickable="false"
             android:focusable="false" />
 
         <View
             android:id="@+id/title_bar_shell_overlay"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:clickable="false"
             android:focusable="false" />
 
@@ -53,14 +53,14 @@
         <com.qmdeve.liquidglass.widget.LiquidGlassView
             android:id="@+id/select_action_bar_glass_view"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:clickable="false"
             android:focusable="false" />
 
         <View
             android:id="@+id/select_action_bar_shell_overlay"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:clickable="false"
             android:focusable="false" />
 

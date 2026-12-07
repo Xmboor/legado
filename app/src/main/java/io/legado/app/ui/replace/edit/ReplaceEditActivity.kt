@@ -9,6 +9,7 @@ import android.view.MenuItem
 import android.widget.EditText
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.core.widget.doAfterTextChanged
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.lifecycleScope
 import io.legado.app.R
@@ -133,6 +134,42 @@ class ReplaceEditActivity :
             softKeyboardTool.initialPadding = windowInsets.imeHeight
             windowInsets
         }
+        initGuidance()
+    }
+
+    /** 编写引导：实时校验正则、提示占位符用法，避免写出会崩溃/超时的规则 */
+    private fun initGuidance() {
+        binding.tilReplaceTo.helperText =
+            "支持 $1 $2 引用捕获组；以 @js: 开头可用 JS 处理匹配结果"
+        binding.etReplaceRule.doAfterTextChanged { validatePattern() }
+        binding.cbUseRegex.setOnCheckedChangeListener { _, _ -> validatePattern() }
+        validatePattern()
+    }
+
+    private fun validatePattern() {
+        val pattern = binding.etReplaceRule.text.toString()
+        val til = binding.tilReplaceRule
+        when {
+            pattern.isEmpty() -> {
+                til.error = null
+                til.helperText = "示例：第\\d+章|正文由……提供|请下载……APP"
+            }
+            !binding.cbUseRegex.isChecked -> {
+                til.error = null
+                til.helperText = "普通文本替换：把左侧文本整体替换为右侧内容"
+            }
+            else -> try {
+                java.util.regex.Pattern.compile(pattern)
+                if (pattern.endsWith("|") && !pattern.endsWith("\\|")) {
+                    til.error = "正则末尾多了一个 |，后面的分支为空，请检查是否漏删"
+                } else {
+                    til.error = null
+                    til.helperText = "✓ 正则语法有效"
+                }
+            } catch (e: java.util.regex.PatternSyntaxException) {
+                til.error = "正则语法错误：" + (e.description ?: e.localizedMessage)
+            }
+        }
     }
 
     private fun upReplaceView(replaceRule: ReplaceRule) = binding.run {
@@ -159,7 +196,9 @@ class ReplaceEditActivity :
         replaceRule.scopeContent = cbScopeContent.isChecked
         replaceRule.scope = etScope.text.toString()
         replaceRule.excludeScope = etExcludeScope.text.toString()
-        replaceRule.timeoutMillisecond = etTimeout.text.toString().ifEmpty { "3000" }.toLong()
+        replaceRule.timeoutMillisecond =
+            etTimeout.text.toString().trim().ifEmpty { "3000" }.toLongOrNull()
+                ?.coerceIn(200, 600_000) ?: 3000L
         return replaceRule
     }
 

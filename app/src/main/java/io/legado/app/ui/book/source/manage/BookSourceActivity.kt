@@ -187,6 +187,20 @@ class BookSourceActivity : VMBaseActivity<ActivityBookSourceBinding, BookSourceV
 
             R.id.menu_import_onLine -> showImportDialog()
 
+            R.id.menu_auto_group_sources -> {
+                alert(R.string.auto_group_sources) {
+                    setMessage(R.string.auto_group_sources_message)
+                    noButton()
+                    yesButton {
+                        viewModel.autoGroupAll { count ->
+                            toastOnUi(getString(R.string.auto_group_sources_done, count))
+                            upBookSource(searchView.query?.toString())
+                        }
+                    }
+                }
+                true
+            }
+
             R.id.menu_sort_desc -> {
                 sortAscending = !sortAscending
                 item.isChecked = !sortAscending
@@ -400,7 +414,7 @@ class BookSourceActivity : VMBaseActivity<ActivityBookSourceBinding, BookSourceV
                         else -> data.reversed()
                     }
                 }
-            }.flowWithLifecycleAndDatabaseChange(
+            }.flowWithLifecycleAndDatabaseChangeFirst(
                 lifecycle,
                 table = AppDatabase.BOOK_SOURCE_TABLE_NAME
             ).catch {
@@ -680,14 +694,13 @@ class BookSourceActivity : VMBaseActivity<ActivityBookSourceBinding, BookSourceV
 
     private fun setupGlass() {
         binding.run {
-            GlassBarHelper.bind(
-                titleBarGlassView, titleBarShellOverlay, titleBar,
-                recyclerView, 0f, isTopBar = true
-            )
-            GlassBarHelper.bind(
-                selectActionBarGlassView, selectActionBarShellOverlay, selectActionBar,
-                recyclerView, 0f, isTopBar = false
-            )
+            // 修复：LiquidGlassView 在 wrap_content 容器里会把容器撑满全屏高度，
+            // 导致同级的 RecyclerView(weight=1) 高度为 0、书源列表整页空白。
+            // 管理页不需要玻璃条，直接隐藏玻璃/遮罩层，让标题栏按自身高度布局。
+            titleBarGlassView.visibility = android.view.View.GONE
+            titleBarShellOverlay.visibility = android.view.View.GONE
+            selectActionBarGlassView.visibility = android.view.View.GONE
+            selectActionBarShellOverlay.visibility = android.view.View.GONE
         }
     }
 

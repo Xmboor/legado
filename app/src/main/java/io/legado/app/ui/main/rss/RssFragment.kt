@@ -27,6 +27,8 @@ import io.legado.app.constant.AppLog
 import io.legado.app.data.AppDatabase
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.RssSource
+import io.legado.app.help.source.SourceSortHelper
+import io.legado.app.help.source.SourceSortMode
 import io.legado.app.databinding.DialogEditTextBinding
 import io.legado.app.databinding.FragmentRssBinding
 import io.legado.app.help.config.AppConfig
@@ -124,6 +126,20 @@ class RssFragment() : VMBaseFragment<RssViewModel>(R.layout.fragment_rss), MainF
         const val MENU_RSS_COPY_URL = 7
         const val MENU_RSS_GROUP = 8
         const val MENU_RSS_SOURCE_READ_RECORD = 9
+        const val MENU_RSS_FIRST_SOURCE = 10
+        const val MENU_RSS_LAST_SOURCE = 11
+        // 长按订阅源菜单
+        const val MENU_SRC_TOP = 101
+        const val MENU_SRC_BOTTOM = 102
+        const val MENU_SRC_EDIT = 103
+        const val MENU_SRC_DELETE = 105
+        // 更多菜单里的排序项
+        const val MENU_SORT_IMPORT_TIME = 201
+        const val MENU_SORT_ORDER = 202
+        const val MENU_SORT_REVERSE = 203
+        const val MENU_SORT_PINYIN = 204
+        const val MENU_SORT_ALPHA = 205
+        const val MENU_SORT_DOMAIN = 206
     }
 
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
@@ -291,7 +307,7 @@ class RssFragment() : VMBaseFragment<RssViewModel>(R.layout.fragment_rss), MainF
             rssSources.getOrNull(index)?.let { selectSource(it, reload = true) }
         }
         binding.rvRssSources.setOnTagLongClickListener { index ->
-            rssSources.getOrNull(index)?.let { del(it) }
+            rssSources.getOrNull(index)?.let { showRssSourceMenu(it) }
             true
         }
         binding.btnRssSourceSearch.setOnClickListener {
@@ -356,8 +372,29 @@ class RssFragment() : VMBaseFragment<RssViewModel>(R.layout.fragment_rss), MainF
                 menu.add(Menu.NONE, MENU_RSS_OPEN_BROWSER, Menu.NONE, R.string.open_in_browser)
                 menu.add(Menu.NONE, MENU_RSS_COPY_URL, Menu.NONE, R.string.copy_url)
             }
+            if (rssSources.isNotEmpty()) {
+                menu.add(Menu.NONE, MENU_RSS_FIRST_SOURCE, Menu.NONE, R.string.goto_first_source)
+                menu.add(Menu.NONE, MENU_RSS_LAST_SOURCE, Menu.NONE, R.string.goto_last_source)
+            }
+            if (rssSources.isNotEmpty()) {
+                menu.addSubMenu(Menu.NONE, Menu.NONE, Menu.NONE, R.string.sort).apply {
+                    item.setIcon(R.drawable.ic_sort)
+                    add(Menu.NONE, MENU_SORT_IMPORT_TIME, Menu.NONE, R.string.sort_by_import_time)
+                    add(Menu.NONE, MENU_SORT_ORDER, Menu.NONE, R.string.sort_by_order)
+                    add(Menu.NONE, MENU_SORT_REVERSE, Menu.NONE, R.string.sort_by_reverse)
+                    add(Menu.NONE, MENU_SORT_PINYIN, Menu.NONE, R.string.sort_by_pinyin)
+                    add(Menu.NONE, MENU_SORT_ALPHA, Menu.NONE, R.string.sort_by_alpha)
+                    add(Menu.NONE, MENU_SORT_DOMAIN, Menu.NONE, R.string.sort_by_domain)
+                }
+            }
             setOnMenuItemClickListener { item ->
                 when (item.itemId) {
+                    MENU_SORT_IMPORT_TIME -> { applyRssSourceSort(SourceSortMode.ImportTime); true }
+                    MENU_SORT_ORDER -> { applyRssSourceSort(SourceSortMode.Order); true }
+                    MENU_SORT_REVERSE -> { applyRssSourceSort(SourceSortMode.Reverse); true }
+                    MENU_SORT_PINYIN -> { applyRssSourceSort(SourceSortMode.Pinyin); true }
+                    MENU_SORT_ALPHA -> { applyRssSourceSort(SourceSortMode.Alpha); true }
+                    MENU_SORT_DOMAIN -> { applyRssSourceSort(SourceSortMode.Domain); true }
                     R.id.menu_read_record -> {
                         showDialogFragment<ReadRecordDialog>()
                         true
@@ -420,6 +457,14 @@ class RssFragment() : VMBaseFragment<RssViewModel>(R.layout.fragment_rss), MainF
                     }
                     R.id.menu_clear -> {
                         source?.let(::clearRssArticles)
+                        true
+                    }
+                    MENU_RSS_FIRST_SOURCE -> {
+                        rssSources.firstOrNull()?.let { selectSource(it, reload = true) }
+                        true
+                    }
+                    MENU_RSS_LAST_SOURCE -> {
+                        rssSources.lastOrNull()?.let { selectSource(it, reload = true) }
                         true
                     }
                     else -> if (item.groupId == R.id.menu_group_text) {
@@ -903,6 +948,10 @@ class RssFragment() : VMBaseFragment<RssViewModel>(R.layout.fragment_rss), MainF
         viewModel.topSource(rssSource)
     }
 
+    override fun toBottom(rssSource: RssSource) {
+        viewModel.bottomSource(rssSource)
+    }
+
     override fun login(rssSource: RssSource) {
         openRssLogin(rssSource)
     }
@@ -925,6 +974,47 @@ class RssFragment() : VMBaseFragment<RssViewModel>(R.layout.fragment_rss), MainF
 
     override fun disable(rssSource: RssSource) {
         viewModel.disable(rssSource)
+    }
+
+    /** 长按订阅页某个源：弹出操作菜单（置顶/置底/编辑/删除）。 */
+    private fun showRssSourceMenu(source: RssSource) {
+        PopupMenu(requireContext(), binding.rvRssSources).apply {
+            menu.add(Menu.NONE, MENU_SRC_TOP, Menu.NONE, R.string.to_top)
+            menu.add(Menu.NONE, MENU_SRC_BOTTOM, Menu.NONE, R.string.to_bottom)
+            menu.add(Menu.NONE, MENU_SRC_EDIT, Menu.NONE, R.string.edit)
+            menu.add(Menu.NONE, MENU_SRC_DELETE, Menu.NONE, R.string.delete)
+            setOnMenuItemClickListener { item ->
+                when (item.itemId) {
+                    MENU_SRC_TOP -> toTop(source)
+                    MENU_SRC_BOTTOM -> toBottom(source)
+                    MENU_SRC_EDIT -> edit(source)
+                    MENU_SRC_DELETE -> del(source)
+                }
+                true
+            }
+            show()
+        }
+    }
+
+    /** 按选定方式对订阅页订阅源排序，并持久化写回 customOrder。 */
+    private fun applyRssSourceSort(mode: SourceSortMode) {
+        if (rssSources.isEmpty()) return
+        val sorted = SourceSortHelper.sorted(
+            rssSources.toList(),
+            mode,
+            orderOf = { it.customOrder },
+            nameOf = { it.sourceName },
+            urlOf = { it.sourceUrl },
+            lastUpdateOf = { it.lastUpdateTime }
+        )
+        sorted.forEachIndexed { index, src -> src.customOrder = index }
+        viewLifecycleOwner.lifecycleScope.launch(IO) {
+            appDb.rssSourceDao.update(*sorted.toTypedArray())
+        }
+        rssSources.clear()
+        rssSources.addAll(sorted)
+        renderRssSourceBar()
+        context?.toastOnUi(R.string.sort)
     }
 
     override fun setVariable(key: String, variable: String?) {

@@ -18,6 +18,7 @@ import io.legado.app.help.config.AppConfig
 import io.legado.app.help.http.decompressed
 import io.legado.app.help.http.newCallResponseBody
 import io.legado.app.help.http.okHttpClient
+import io.legado.app.help.source.SourceGroupHelper
 import io.legado.app.help.source.SourceHelp
 import io.legado.app.model.RuleUpdate
 import io.legado.app.utils.GSON
@@ -118,6 +119,10 @@ class ImportBookSourceViewModel(app: Application) : BaseViewModel(app) {
                         } else {
                             source.bookSourceGroup = group
                         }
+                    }
+                    // 按媒介智能分组：忽略导入分组名，直接按类型/18+ 归组
+                    if (AppConfig.importAutoGroup) {
+                        source.bookSourceGroup = SourceGroupHelper.autoGroup(source)
                     }
                     selectSource.add(source)
                 }

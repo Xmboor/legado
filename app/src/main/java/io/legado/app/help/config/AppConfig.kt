@@ -1472,6 +1472,11 @@ object AppConfig : SharedPreferences.OnSharedPreferenceChangeListener {
         set(value) {
             appCtx.putPrefBoolean(PreferKey.importShowComment, value)
         }
+    var importAutoGroup: Boolean
+        get() = appCtx.getPrefBoolean(PreferKey.importAutoGroup, true)
+        set(value) {
+            appCtx.putPrefBoolean(PreferKey.importAutoGroup, value)
+        }
 
     val clickImgWay: String?
         get() = appCtx.getPrefString(PreferKey.clickImgWay)

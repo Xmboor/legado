@@ -18,6 +18,7 @@ import io.legado.app.data.entities.RssSource
 import io.legado.app.databinding.ItemRssSourceBinding
 import io.legado.app.lib.theme.UiCorner
 import io.legado.app.lib.theme.primaryColor
+import io.legado.app.lib.theme.primaryTextColor
 import io.legado.app.lib.theme.secondaryTextColor
 import io.legado.app.ui.widget.recycler.DragSelectTouchHelper
 import io.legado.app.ui.widget.recycler.ItemTouchCallback
@@ -118,16 +119,19 @@ class RssSourceAdapter(
         val density = context.resources.displayMetrics.density
         val isSelected = selected.contains(item)
         val strokeColor = if (item.enabled) context.primaryColor else context.secondaryTextColor
-        val alphaScale = UiCorner.layoutAlpha()
+        // 底色用文字色极淡抬升保证深/浅主题下正文高对比，primaryColor 只做描边
+        val ink = context.primaryTextColor
         val fillColor = when {
-            isSelected -> ColorUtils.setAlphaComponent(context.primaryColor, (60 * alphaScale).toInt())
-            item.enabled -> ColorUtils.setAlphaComponent(context.primaryColor, (20 * alphaScale).toInt())
+            isSelected -> ColorUtils.setAlphaComponent(ink, 44)
+            item.enabled -> ColorUtils.setAlphaComponent(ink, 14)
             else -> Color.TRANSPARENT
         }
+        val strokeWidth = if (isSelected) (2 * density).toInt().coerceAtLeast(2)
+        else density.toInt().coerceAtLeast(1)
         binding.root.background = GradientDrawable().apply {
             cornerRadius = UiCorner.scaledDp(12f)
             setColor(fillColor)
-            setStroke(density.toInt().coerceAtLeast(1), strokeColor)
+            setStroke(strokeWidth, strokeColor)
         }
     }
 
@@ -146,6 +150,11 @@ class RssSourceAdapter(
 
     override fun registerListener(holder: ItemViewHolder, binding: ItemRssSourceBinding) {
         binding.apply {
+            // 长按弹出菜单（顶置/置底、删除、选择）
+            root.setOnLongClickListener {
+                showMenu(ivMenuMore, holder.layoutPosition)
+                true
+            }
             swtEnabled.setOnUserCheckedChangeListener { checked ->
                 getItem(holder.layoutPosition)?.let {
                     it.enabled = checked

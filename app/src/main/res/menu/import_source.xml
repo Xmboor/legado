@@ -32,6 +32,12 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/menu_auto_group"
+        android:title="@string/auto_group_by_media"
+        android:checkable="true"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/menu_keep_enable"
         android:title="@string/keep_enable"
         android:checkable="true"

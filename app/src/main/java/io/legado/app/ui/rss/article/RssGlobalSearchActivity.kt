@@ -15,7 +15,7 @@ import io.legado.app.databinding.ActivityRssGlobalSearchBinding
 import io.legado.app.lib.theme.primaryColor
 import io.legado.app.lib.theme.primaryTextColor
 import io.legado.app.model.rss.Rss
-import io.legado.app.ui.rss.read.ReadRssActivity
+import io.legado.app.ui.rss.read.ReadRss
 import io.legado.app.utils.applyTint
 import io.legado.app.utils.setEdgeEffectColor
 import io.legado.app.utils.startActivity
@@ -38,9 +38,8 @@ class RssGlobalSearchActivity : BaseActivity<ActivityRssGlobalSearchBinding>() {
     private val sourceNames = HashMap<String, String>()
     private val adapter by lazy {
         RssGlobalResultAdapter(this, sourceNames) { article ->
-            ReadRssActivity.start(
-                this, article.origin, article.title, article.link, article.sort
-            )
+            // 按文章类型分发：网页走阅读页，图片走图片弹窗，视频走播放器
+            ReadRss.readRss(this, article.toRecord())
         }
     }
 
@@ -96,12 +95,27 @@ class RssGlobalSearchActivity : BaseActivity<ActivityRssGlobalSearchBinding>() {
                 .distinctBy { "${it.origin}|${it.link}|${it.sort}" }
                 .sortedByDescending { it.pubDate }
         }
+        saveArticles(result)
         adapter.setItems(result)
         binding.tvSearchStatus.text = if (result.isEmpty()) {
             getString(R.string.rss_global_search_no_result)
         } else {
             getString(R.string.rss_global_search_result_count, result.size, sourceNames.size)
         }
+    }
+
+    /**
+     * 搜索结果写入文章表，保证点击结果时能按 origin+link+sort 取到文章并正常打开；
+     * 已存在的文章保持原状（保留已读状态与已抓取的正文）。
+     */
+    private suspend fun saveArticles(articles: List<RssArticle>) = withContext(IO) {
+        if (articles.isEmpty()) return@withContext
+        var order = System.currentTimeMillis()
+        val saved = articles.map { article ->
+            article.order = order--
+            article
+        }
+        appDb.rssArticleDao.append(*saved.toTypedArray())
     }
 
     companion object {

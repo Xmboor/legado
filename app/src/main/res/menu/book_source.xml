@@ -145,6 +145,11 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/menu_auto_group_sources"
+        android:title="@string/auto_group_sources"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/menu_help"
         android:icon="@drawable/ic_help"
         android:title="@string/help"

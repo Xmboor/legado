@@ -10,4 +10,10 @@
         app:showAsAction="always"
         tools:ignore="AlwaysShowAction" />
 
+    <item
+        android:id="@+id/menu_auto_group"
+        android:icon="@drawable/ic_groups"
+        android:title="@string/auto_match_group"
+        app:showAsAction="never" />
+
 </menu>

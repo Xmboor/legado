@@ -1856,14 +1856,8 @@ class MainActivity : VMBaseActivity<ActivityMainBinding, MainViewModel>(),
 
     private fun resolveHomePagePosition(): Int {
         val visiblePositions = realPositions.take(bottomMenuCount)
-        return when (AppConfig.defaultHomePage) {
-            "explore" -> if (AppConfig.showDiscovery || AppConfig.mergeDiscoveryRss) visiblePositions.indexOf(idExplore).takeIf { it >= 0 }
-                ?: visiblePositions.indexOf(resolveDiscoveryNavTarget()) else 0
-            "rss" -> visiblePositions.indexOf(idRss).takeIf { it >= 0 }
-                ?: visiblePositions.indexOf(resolveDiscoveryNavTarget())
-            "my" -> visiblePositions.indexOf(idMy)
-            else -> 0
-        }.takeIf { it >= 0 } ?: 0
+        // 启动页固定为书架，不再跟随「默认主页」设置项
+        return visiblePositions.indexOf(idBookshelf).takeIf { it >= 0 } ?: 0
     }
 
     private fun getFragmentId(position: Int): Int {

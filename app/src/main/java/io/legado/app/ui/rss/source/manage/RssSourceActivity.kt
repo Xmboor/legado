@@ -36,6 +36,7 @@ import io.legado.app.ui.widget.recycler.DragSelectTouchHelper
 import io.legado.app.ui.widget.recycler.ItemTouchCallback
 import io.legado.app.utils.ACache
 import io.legado.app.utils.applyTint
+import io.legado.app.utils.cnCompare
 import io.legado.app.utils.dpToPx
 import io.legado.app.utils.isAbsUrl
 import io.legado.app.utils.keepScreenOn
@@ -81,6 +82,8 @@ class RssSourceActivity : VMBaseActivity<ActivityRssSourceBinding, RssSourceView
     private var groups = arrayListOf<String>()
     private var groupMenu: SubMenu? = null
     private var groupSourcesByDomain = true
+    private var sort = RssSourceSort.Default
+    private var sortAscending = true
     private val hostMap = hashMapOf<String, String>()
     private val qrCodeResult = registerForActivityResult(QrCodeResult()) {
         it ?: return@registerForActivityResult
@@ -125,6 +128,16 @@ class RssSourceActivity : VMBaseActivity<ActivityRssSourceBinding, RssSourceView
 
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
         groupMenu = menu.findItem(R.id.menu_group)?.subMenu
+        val sortSubMenu = menu.findItem(R.id.action_sort)?.subMenu
+        sortSubMenu?.findItem(R.id.menu_sort_desc)?.isChecked = !sortAscending
+        sortSubMenu?.setGroupCheckable(R.id.menu_group_sort, true, true)
+        when (sort) {
+            RssSourceSort.Default -> sortSubMenu?.findItem(R.id.menu_sort_manual)?.isChecked = true
+            RssSourceSort.Name -> sortSubMenu?.findItem(R.id.menu_sort_name)?.isChecked = true
+            RssSourceSort.Url -> sortSubMenu?.findItem(R.id.menu_sort_url)?.isChecked = true
+            RssSourceSort.Update -> sortSubMenu?.findItem(R.id.menu_sort_time)?.isChecked = true
+            RssSourceSort.Enable -> sortSubMenu?.findItem(R.id.menu_sort_enable)?.isChecked = true
+        }
         menu.findItem(R.id.menu_group_sources_by_domain)?.isChecked = groupSourcesByDomain
         menu.findItem(R.id.menu_source_double_column)?.isChecked = AppConfig.sourceManageDoubleColumn
         upGroupMenu()
@@ -160,6 +173,42 @@ class RssSourceActivity : VMBaseActivity<ActivityRssSourceBinding, RssSourceView
             }
 
             R.id.menu_help -> showHelp("SourceMRssHelp")
+            R.id.menu_sort_desc -> {
+                sortAscending = !sortAscending
+                item.isChecked = !sortAscending
+                upSourceFlow(searchView.query?.toString())
+            }
+
+            R.id.menu_sort_manual -> {
+                item.isChecked = true
+                sort = RssSourceSort.Default
+                upSourceFlow(searchView.query?.toString())
+            }
+
+            R.id.menu_sort_name -> {
+                item.isChecked = true
+                sort = RssSourceSort.Name
+                upSourceFlow(searchView.query?.toString())
+            }
+
+            R.id.menu_sort_url -> {
+                item.isChecked = true
+                sort = RssSourceSort.Url
+                upSourceFlow(searchView.query?.toString())
+            }
+
+            R.id.menu_sort_time -> {
+                item.isChecked = true
+                sort = RssSourceSort.Update
+                upSourceFlow(searchView.query?.toString())
+            }
+
+            R.id.menu_sort_enable -> {
+                item.isChecked = true
+                sort = RssSourceSort.Enable
+                upSourceFlow(searchView.query?.toString())
+            }
+
             R.id.menu_group_sources_by_domain -> {
                 item.isChecked = !item.isChecked
                 groupSourcesByDomain = item.isChecked
@@ -236,14 +285,13 @@ class RssSourceActivity : VMBaseActivity<ActivityRssSourceBinding, RssSourceView
 
     private fun setupGlass() {
         binding.run {
-            GlassBarHelper.bind(
-                titleBarGlassView, titleBarShellOverlay, titleBar,
-                recyclerView, 0f, isTopBar = true
-            )
-            GlassBarHelper.bind(
-                selectActionBarGlassView, selectActionBarShellOverlay, selectActionBar,
-                recyclerView, 0f, isTopBar = false
-            )
+            // 修复：LiquidGlassView 在 wrap_content 容器里会把容器撑满全屏高度，
+            // 导致同级 RecyclerView(weight=1) 高度为 0、订阅源列表整页空白。
+            // 管理页隐藏玻璃/遮罩层，标题栏按自身高度布局。
+            titleBarGlassView.visibility = android.view.View.GONE
+            titleBarShellOverlay.visibility = android.view.View.GONE
+            selectActionBarGlassView.visibility = android.view.View.GONE
+            selectActionBarShellOverlay.visibility = android.view.View.GONE
         }
     }
 
@@ -411,14 +459,48 @@ class RssSourceActivity : VMBaseActivity<ActivityRssSourceBinding, RssSourceView
                 }
             }.map { data ->
                 hostMap.clear()
+                // 先按用户选择的排序方式排（稳定排序保证同键次序稳定）
+                val sorted = if (sortAscending) {
+                    when (sort) {
+                        RssSourceSort.Name -> data.sortedWith { o1, o2 ->
+                            o1.sourceName.cnCompare(o2.sourceName)
+                        }
+                        RssSourceSort.Url -> data.sortedBy { it.sourceUrl }
+                        RssSourceSort.Update -> data.sortedByDescending { it.lastUpdateTime }
+                        RssSourceSort.Enable -> data.sortedWith { o1, o2 ->
+                            var c = -o1.enabled.compareTo(o2.enabled)
+                            if (c == 0) {
+                                c = o1.sourceName.cnCompare(o2.sourceName)
+                            }
+                            c
+                        }
+                        else -> data
+                    }
+                } else {
+                    when (sort) {
+                        RssSourceSort.Name -> data.sortedWith { o1, o2 ->
+                            o2.sourceName.cnCompare(o1.sourceName)
+                        }
+                        RssSourceSort.Url -> data.sortedByDescending { it.sourceUrl }
+                        RssSourceSort.Update -> data.sortedBy { it.lastUpdateTime }
+                        RssSourceSort.Enable -> data.sortedWith { o1, o2 ->
+                            var c = o1.enabled.compareTo(o2.enabled)
+                            if (c == 0) {
+                                c = o1.sourceName.cnCompare(o2.sourceName)
+                            }
+                            c
+                        }
+                        else -> data.reversed()
+                    }
+                }
                 if (groupSourcesByDomain) {
-                    data.sortedWith(
+                    // 按域名分组：分组次序优先，组内保持上面的排序（sortedWith 稳定）
+                    sorted.sortedWith(
                         compareBy<RssSource> { getSourceHost(it.sourceUrl) == "#" }
                             .thenBy { getSourceHost(it.sourceUrl) }
-                            .thenByDescending { it.lastUpdateTime }
                     )
                 } else {
-                    data
+                    sorted
                 }
             }.catch {
                 AppLog.put("订阅源管理界面更新数据出错", it)

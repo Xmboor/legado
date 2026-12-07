@@ -134,6 +134,9 @@ abstract class BaseBookshelfFragment(layoutId: Int) : VMBaseFragment<BookshelfVi
             R.id.menu_bookshelf_layout -> configBookshelf()
             R.id.menu_group_manage -> showDialogFragment<GroupManageDialog>()
             R.id.menu_auto_group -> lifecycleScope.launch {
+                BookAutoGroupHelper.showAutoMatchDialog(requireContext(), lifecycleScope)
+            }
+            R.id.menu_clean_kind_group -> lifecycleScope.launch {
                 val kindGroups = BookAutoGroupHelper.previewKindGroups()
                 val message = if (kindGroups.isEmpty()) {
                     getString(R.string.auto_group_by_type_message_empty)
